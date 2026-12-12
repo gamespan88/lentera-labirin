@@ -24,34 +24,47 @@ function roundRect(ctx, x, y, w, h, r) {
 function drawExitGate(ctx, world, geo, now) {
   const c = cellCenter(geo, world.exit.x, world.exit.y), s = geo.cell;
   const pulse = 0.75 + Math.sin(now / 280) * 0.25;
-  const glow = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, s * 1.9);
-  glow.addColorStop(0, 'rgba(80,255,170,' + 0.55 * pulse + ')');
+  const glow = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, s * 2.6);
+  glow.addColorStop(0, 'rgba(80,255,170,' + 0.7 * pulse + ')');
   glow.addColorStop(1, 'rgba(80,255,170,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(c.x - s * 2, c.y - s * 2, s * 4, s * 4);
-  // Stone arch with a green-gold door of light.
+  ctx.fillRect(c.x - s * 2.6, c.y - s * 2.6, s * 5.2, s * 5.2);
+  // Beacon beam + pulsing floor ring: the goal reads across the whole board.
+  const beam = ctx.createLinearGradient(c.x, c.y - s * 2.2, c.x, c.y);
+  beam.addColorStop(0, 'rgba(120,255,190,0)');
+  beam.addColorStop(1, 'rgba(120,255,190,' + 0.34 * pulse + ')');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(c.x - s * 0.16, c.y - s * 2.2); ctx.lineTo(c.x + s * 0.16, c.y - s * 2.2);
+  ctx.lineTo(c.x + s * 0.52, c.y + s * 0.4); ctx.lineTo(c.x - s * 0.52, c.y + s * 0.4);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,255,170,' + 0.85 * pulse + ')';
+  ctx.lineWidth = Math.max(2.4, s * 0.09);
+  ctx.beginPath(); ctx.ellipse(c.x, c.y + s * 0.42, s * (0.52 + pulse * 0.14), s * 0.2, 0, 0, 6.29); ctx.stroke();
+  // Stone arch with a green-gold door of light, oversized past its cell.
   ctx.fillStyle = '#0e5c3a';
-  roundRect(ctx, c.x - s * 0.42, c.y - s * 0.48, s * 0.84, s * 0.96, s * 0.34); ctx.fill();
+  roundRect(ctx, c.x - s * 0.52, c.y - s * 0.62, s * 1.04, s * 1.2, s * 0.42); ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = Math.max(2.4, s * 0.08); ctx.stroke();
   const doorGrad = ctx.createLinearGradient(c.x, c.y - s / 2, c.x, c.y + s / 2);
-  doorGrad.addColorStop(0, '#baffd9'); doorGrad.addColorStop(0.55, '#2fe08a'); doorGrad.addColorStop(1, '#0d9e5f');
+  doorGrad.addColorStop(0, '#eafff2'); doorGrad.addColorStop(0.55, '#2fe08a'); doorGrad.addColorStop(1, '#0d9e5f');
   ctx.fillStyle = doorGrad;
-  roundRect(ctx, c.x - s * 0.3, c.y - s * 0.38, s * 0.6, s * 0.86, s * 0.26); ctx.fill();
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = Math.max(2, s * 0.07);
-  roundRect(ctx, c.x - s * 0.3, c.y - s * 0.38, s * 0.6, s * 0.86, s * 0.26); ctx.stroke();
+  roundRect(ctx, c.x - s * 0.38, c.y - s * 0.5, s * 0.76, s * 1.08, s * 0.34); ctx.fill();
+  ctx.strokeStyle = '#fff2b0'; ctx.lineWidth = Math.max(2, s * 0.06);
+  roundRect(ctx, c.x - s * 0.38, c.y - s * 0.5, s * 0.76, s * 1.08, s * 0.34); ctx.stroke();
   ctx.fillStyle = '#fff7d6';
-  ctx.beginPath(); ctx.arc(c.x + s * 0.16, c.y + s * 0.05, Math.max(2, s * 0.07), 0, 6.29); ctx.fill();
-  // EXIT pill — always findable, even through fog.
-  ctx.font = '800 ' + Math.max(11, s * 0.36) + 'px system-ui, sans-serif';
-  const w = ctx.measureText('EXIT').width + 14;
+  ctx.beginPath(); ctx.arc(c.x + s * 0.2, c.y + s * 0.06, Math.max(2.6, s * 0.09), 0, 6.29); ctx.fill();
+  // EXIT pill — always findable, even through fog, readable at thumbnail size.
+  ctx.font = '900 ' + Math.max(15, s * 0.5) + 'px system-ui, sans-serif';
+  const w = ctx.measureText('EXIT').width + 20;
   // Clamp the pill inside the board so an edge EXIT never clips its label.
   const pillX = Math.max(geo.ox + w / 2 + 3, Math.min(geo.ox + geo.cell * world.maze.cols - w / 2 - 3, c.x));
-  let pillY = c.y - s * 0.48 - 24;
-  if (pillY < geo.oy + 3) pillY = c.y + s * 0.56;
+  let pillY = c.y - s * 0.62 - 34;
+  if (pillY < geo.oy + 3) pillY = c.y + s * 0.66;
   ctx.fillStyle = '#06351f';
-  roundRect(ctx, pillX - w / 2, pillY, w, 20, 9); ctx.fill();
-  ctx.strokeStyle = '#2fe08a'; ctx.lineWidth = 1.6; ctx.stroke();
+  roundRect(ctx, pillX - w / 2, pillY, w, 27, 12); ctx.fill();
+  ctx.strokeStyle = '#2fe08a'; ctx.lineWidth = 2.2; ctx.stroke();
   ctx.fillStyle = '#baffd9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('EXIT', pillX, pillY + 10.5);
+  ctx.fillText('EXIT', pillX, pillY + 14);
 }
 
 function drawLockedGate(ctx, door, geo) {
@@ -78,7 +91,7 @@ function drawLockedGate(ctx, door, geo) {
 function drawPickup(ctx, pickup, geo, now) {
   const c = cellCenter(geo, pickup.x, pickup.y), s = geo.cell;
   const bob = Math.sin(now / 320 + pickup.x * 1.7 + pickup.y) * s * 0.05;
-  ctx.save(); ctx.translate(c.x, c.y + bob);
+  ctx.save(); ctx.translate(c.x, c.y + bob); ctx.scale(1.3, 1.3);
   if (pickup.type === 'key') {
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = Math.max(2.4, s * 0.11); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(-s * 0.14, -s * 0.1, s * 0.17, 0, 6.29); ctx.stroke();
@@ -114,9 +127,17 @@ function drawKeeper(ctx, world, geo, now) {
   light.addColorStop(1, 'rgba(255,180,70,0)');
   ctx.fillStyle = light;
   ctx.fillRect(c.x - s * 5, c.y - s * 5, s * 10, s * 10);
+  // Pulsing gold ring + white core dot: the keeper is findable in one glance.
+  const ringPulse = 0.72 + Math.sin(now / 300) * 0.28;
+  ctx.strokeStyle = 'rgba(255,217,59,' + 0.9 * ringPulse + ')';
+  ctx.lineWidth = Math.max(2.6, s * 0.1);
+  ctx.beginPath(); ctx.arc(c.x, c.y, s * 0.62, 0, 6.29); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = Math.max(1.4, s * 0.045);
+  ctx.beginPath(); ctx.arc(c.x, c.y, s * 0.72, 0, 6.29); ctx.stroke();
   ctx.save();
   ctx.translate(c.x, c.y + (p.moving ? Math.sin(now / 70) * s * 0.035 : 0));
-  ctx.scale(1.14, 1.14); // keeper reads at contact-sheet size, not just full screen
+  ctx.scale(1.48, 1.48); // keeper reads at contact-sheet size, not just full screen
   if (blink) ctx.globalAlpha = 0.45;
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath(); ctx.ellipse(0, s * 0.36, s * 0.3, s * 0.1, 0, 0, 6.29); ctx.fill();
@@ -154,7 +175,7 @@ function drawKeeper(ctx, world, geo, now) {
 }
 
 function drawShadow(ctx, patrol, geo, now) {
-  const s = geo.cell, c = cellCenter(geo, patrol.px, patrol.py);
+  const s = geo.cell * 1.22, c = cellCenter(geo, patrol.px, patrol.py);
   const wob = Math.sin(now / 240 + patrol.phase) * s * 0.05;
   const aura = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, s * 1.15);
   aura.addColorStop(0, 'rgba(120,70,255,0.4)'); aura.addColorStop(1, 'rgba(120,70,255,0)');

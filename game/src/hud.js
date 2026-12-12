@@ -70,17 +70,22 @@ export function drawSidePanel(ctx, world, now) {
   ctx.fillText('EXIT ' + dist + ' cells', PANEL.x + 100, cy - 13);
   ctx.fillStyle = '#c8d4f2'; ctx.font = '600 15px system-ui, sans-serif';
   ctx.fillText('compass points to the gate', PANEL.x + 100, cy + 14);
-  // Tools that change the route.
+  // Tools that change the route, plus the run's remaining hazards — every
+  // figure is live state, so the panel earns its space.
+  const gatesOpen = [...world.doors.values()].filter((d) => d.open).length;
+  const rewardsLeft = [...world.pickups.values()].filter((p) => p.type !== 'key').length;
   const rows = [
     ['✏️  C — Chalk mark', world.chalkLeft + ' left', '#ffffff'],
     ['🧨  F — Flare light', world.flares + ' left' + (world.flareT > 0 ? ' · LIT ' + world.flareT.toFixed(0) + 's' : ''), '#ff9f8a'],
     ['🗝  Golden key', world.keysHeld > 0 ? 'carried — gate will open' : 'find one for locked gates', '#ffd166'],
+    ['🚪  Locked gates', world.doors.size ? gatesOpen + '/' + world.doors.size + ' opened' : 'none this level', '#ff9f43'],
     ['👁  Shadows', world.patrols.length + ' patrolling — touch = -12 oil', '#c4a6ff'],
+    ['🌵  Thorns', world.traps.size + ' traps · ' + rewardsLeft + ' pickups left', '#7ee787'],
   ];
   rows.forEach(([label, value, color], i) => {
-    const y = y0 + 108 + i * 38;
+    const y = y0 + 94 + i * 29;
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    roundRect(ctx, PANEL.x + 14, y - 16, PANEL.w - 28, 32, 8); ctx.fill();
+    roundRect(ctx, PANEL.x + 14, y - 13, PANEL.w - 28, 27, 8); ctx.fill();
     ctx.fillStyle = color; ctx.font = '800 16.5px system-ui, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(label, PANEL.x + 24, y);
     ctx.fillStyle = '#c8d4f2'; ctx.font = '600 14.5px system-ui, sans-serif'; ctx.textAlign = 'right';

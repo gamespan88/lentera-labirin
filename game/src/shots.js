@@ -1,7 +1,7 @@
 // shots.js — deterministic ?shot= staging for screenshots: real mid-run states
 // (walked trail, filled minimap, spent oil), never a posed title screen.
 import { createWorld, closedDoorSet } from './world.js';
-import { openNeighbours } from './maze-gen.js';
+import { openNeighbours, findPath } from './maze-gen.js';
 
 const key = (x, y) => x + ',' + y;
 
@@ -16,9 +16,7 @@ function walkAlong(world, fraction) {
     // Lantern-sight inking along the whole walked route, plus explored branches.
     for (const n of openNeighbours(world.maze, path[i].x, path[i].y, closedDoorSet(world))) {
       world.visited.add(key(n.x, n.y));
-      if (i % 2 === 0) {
-        for (const m of openNeighbours(world.maze, n.x, n.y, closedDoorSet(world))) world.visited.add(key(m.x, m.y));
-      }
+      for (const m of openNeighbours(world.maze, n.x, n.y, closedDoorSet(world))) world.visited.add(key(m.x, m.y));
     }
   }
   const at = path[upto];
@@ -49,12 +47,16 @@ export function stageShot(shot, seed) {
     return world;
   }
   if (shot === 'tools') {
-    const world = createWorld(seed, 2);
+    const world = createWorld(seed, 3); // Thorn Arcade pink — a different palette from the cover
     const door = [...world.doors.values()][0];
     const doorIdx = door ? world.solution.findIndex((c) => c.x === door.x && c.y === door.y) : -1;
     walkAlong(world, doorIdx > 4 ? (doorIdx - 2) / world.solution.length : 0.34);
     world.oil = 64; world.keysHeld = 0; world.chalkLeft = 9; world.flares = 2;
-    world.flareT = 4.6; // flare ring lit, minimap inked by its light
+    world.flareT = 4.6; // flare ring lit, minimap inked by its light (as useFlare does)
+    for (let y = world.player.cy - 7; y <= world.player.cy + 7; y++)
+      for (let x = world.player.cx - 7; x <= world.player.cx + 7; x++)
+        if (x >= 0 && y >= 0 && x < world.maze.cols && y < world.maze.rows
+          && Math.hypot(x - world.player.cx, y - world.player.cy) <= 6.5) world.visited.add(key(x, y));
     world.chalkMarks = new Set(world.trail.filter((_, i) => i % 5 === 2).map((c) => key(c.x, c.y)));
     placePatrolNear(world, 1, -6);
     world.message = 'Flare lit! Locked gate ahead — golden key first';
@@ -63,8 +65,18 @@ export function stageShot(shot, seed) {
   }
   if (shot === 'deep') {
     const world = createWorld(seed, 4);
-    walkAlong(world, 0.46);
-    world.oil = 53; world.keysHeld = 1; world.chalkLeft = 8; world.flares = 1;
+    walkAlong(world, 0.76); // deep run: most of the route earned, map well filled
+    // The key detour was really walked: ink the route to a golden key too.
+    const keyPickup = [...world.pickups.values()].find((p) => p.type === 'key');
+    if (keyPickup) {
+      const detour = findPath(world.maze, world.start, keyPickup) || [];
+      for (const c of detour) {
+        world.visited.add(key(c.x, c.y));
+        for (const n of openNeighbours(world.maze, c.x, c.y, closedDoorSet(world))) world.visited.add(key(n.x, n.y));
+      }
+      world.pickups.delete(key(keyPickup.x, keyPickup.y));
+    }
+    world.oil = 41; world.keysHeld = 1; world.chalkLeft = 6; world.flares = 1;
     world.chalkMarks = new Set(world.trail.filter((_, i) => i % 8 === 4).map((c) => key(c.x, c.y)));
     placePatrolNear(world, 0, 6);
     placePatrolNear(world, 1, -7);
@@ -73,11 +85,13 @@ export function stageShot(shot, seed) {
     return world;
   }
   if (shot === 'win') {
-    const world = createWorld(seed, 2);
+    const world = createWorld(seed, 5); // Midnight Vault blue — the biggest maze, cleared
     walkAlong(world, 1);
     Object.assign(world.player, { cx: world.exit.x, cy: world.exit.y, px: world.exit.x, py: world.exit.y, tx: world.exit.x, ty: world.exit.y });
     world.visited.add(key(world.exit.x, world.exit.y));
-    world.oil = 58; world.keysHeld = 0; world.status = 'won'; world.winT = 1;
+    for (const door of world.doors.values()) door.open = true;
+    world.oil = 47; world.keysHeld = 0; world.chalkLeft = 5; world.flares = 1;
+    world.status = 'won'; world.winT = 1;
     world.messageT = 0;
     return world;
   }

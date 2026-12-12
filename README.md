@@ -13,7 +13,7 @@ Guide the lantern keeper through seeded procedural mazes to the glowing green **
 - **F** — flare: flood the area with light and ink it onto the minimap
 - **R** — restart the level · **Enter** — next maze after reaching the EXIT
 
-The minimap only fills where you have actually walked (or flared). Locked gates sit on the true route, so golden keys in dead ends force real detours. Thorn traps spill oil, shadow patrols stalk you by shortest path and snuff your lantern on touch, and every wrong turn burns oil. Each level grows the maze, adds gates and shadows, and rotates the palette — the EXIT stays green-gold so it is always findable. The compass always points at the gate; the route is the puzzle.
+The minimap ghosts the whole maze as a faint charted outline and inks bright only where you have actually walked (or flared). Locked gates sit on route-cutting cells, so golden keys in dead ends force real detours. Thorn traps spill oil, shadow patrols stalk you by shortest path and snuff your lantern on touch, and every wrong turn burns oil. Each level grows the maze, adds gates and shadows, and rotates the palette — the EXIT stays green-gold so it is always findable. The compass always points at the gate; the route is the puzzle.
 
 ## Run locally
 

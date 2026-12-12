@@ -21,16 +21,40 @@ export function createWorld(seed, level, carry) {
   const used = new Set([key(start.x, start.y), key(exit.x, exit.y)]);
   const ends = shuffled(rng, deadEnds(maze));
   for (let i = 0; i < spec.doors; i++) {
-    const at = solution[Math.floor(solution.length * (0.42 + i * 0.3))];
-    if (!at || used.has(key(at.x, at.y))) continue;
+    // Prefer a gate cell that truly cuts the route (no braid-loop bypass):
+    // scan solution cells nearest the target fraction for one whose removal
+    // leaves no start->exit path. Fall back to the nearest free cell.
+    const frac = 0.42 + i * 0.3;
+    const candidates = solution
+      .map((c, idx) => ({ c, off: Math.abs(idx / solution.length - frac) }))
+      .filter(({ c }) => !used.has(key(c.x, c.y)))
+      .sort((a, b) => a.off - b.off);
+    let at = null;
+    for (const { c } of candidates) {
+      if (findPath(maze, start, exit, new Set([key(c.x, c.y)]))) continue;
+      // A cut beside the start would strand its key: require a real region.
+      const reach = bfsDistances(maze, start, new Set([key(c.x, c.y)]));
+      if (reach.filter((d) => d >= 0).length >= maze.cols * maze.rows * 0.2) { at = c; break; }
+    }
+    if (!at) at = candidates[0]?.c;
+    if (!at) continue;
     doors.set(key(at.x, at.y), { x: at.x, y: at.y, open: false });
     used.add(key(at.x, at.y));
-    const blocked = new Set([...doors.values()].filter((d) => !d.open).map((d) => key(d.x, d.y)));
-    // Earlier gates count as opened by their keys when placing the next key.
-    if (i > 0) blocked.delete(key([...doors.values()][0].x, [...doors.values()][0].y));
+  }
+  // Keys after all gates: key i must be reachable with earlier gates open
+  // and gates i.. shut — dead ends first, then any reachable cell.
+  const doorList = [...doors.values()];
+  for (let i = 0; i < doorList.length; i++) {
+    const blocked = new Set(doorList.slice(i).map((d) => key(d.x, d.y)));
     const reach = bfsDistances(maze, start, blocked);
-    const spot = ends.find((c) => !used.has(key(c.x, c.y)) && reach[cellIndex(maze, c.x, c.y)] > 4)
-      || ends.find((c) => !used.has(key(c.x, c.y)));
+    const reachable = (c) => !used.has(key(c.x, c.y)) && reach[cellIndex(maze, c.x, c.y)] > 4;
+    let spot = ends.find(reachable);
+    if (!spot) {
+      const cells = [];
+      for (let y = 0; y < spec.rows; y++) for (let x = 0; x < spec.cols; x++) cells.push({ x, y });
+      spot = shuffled(rng, cells).find(reachable)
+        || cells.find((c) => !used.has(key(c.x, c.y)) && reach[cellIndex(maze, c.x, c.y)] >= 0);
+    }
     if (spot) { pickups.set(key(spot.x, spot.y), { x: spot.x, y: spot.y, type: 'key' }); used.add(key(spot.x, spot.y)); }
   }
   // Rewards in dead ends: oil, a flare, chalk — exploring pays.
